@@ -31,10 +31,10 @@
       { id:"ann-3", title:"Bakım duyurusu", body:"Sunucu her Çarşamba saat 02.00'de kısa bakım geçirir.", category:"Duyuru", created_at:new Date(Date.now()-172800000).toISOString() }
     ],
     staff: [
-      { id:"staff-1", minecraft_name:"EkmekKral", rank:"Kurucu", description:"Sunucunun vizyonunu ve topluluğu yönetir.", color:"#e48a35" },
-      { id:"staff-2", minecraft_name:"AlexBuild", rank:"Yapımcı", description:"Dünyaları, etkinlik alanlarını ve mekanları tasarlar.", color:"#83ad63" },
-      { id:"staff-3", minecraft_name:"NotchGuard", rank:"Moderatör", description:"Oyuncu güvenliği ve topluluk kurallarını denetler.", color:"#6e9db1" },
-      { id:"staff-4", minecraft_name:"StoneSupport", rank:"Destek", description:"Soruları yanıtlar ve destek taleplerini takip eder.", color:"#bd7872" }
+      { id:"staff-1", minecraft_name:"", rank:"Kurucu", description:"Sunucunun vizyonunu ve topluluğu yönetir.", color:"#e48a35" },
+      { id:"staff-2", minecraft_name:"", rank:"Yapımcı", description:"Dünyaları, etkinlik alanlarını ve mekanları tasarlar.", color:"#83ad63" },
+      { id:"staff-3", minecraft_name:"", rank:"Moderatör", description:"Oyuncu güvenliği ve topluluk kurallarını denetler.", color:"#6e9db1" },
+      { id:"staff-4", minecraft_name:"", rank:"Destek", description:"Soruları yanıtlar ve destek taleplerini takip eder.", color:"#bd7872" }
     ]
   };
 
@@ -172,8 +172,8 @@
     try { items = await list("staff"); } catch (_) { items = localData.staff || seed.staff; }
     $("#staffGrid").innerHTML = items.map(item => `
       <article class="staff-card reveal visible">
-        <div class="staff-head"><img src="https://mc-heads.net/avatar/${encodeURIComponent(item.minecraft_name)}/140" alt="${escapeHtml(item.minecraft_name)}" /></div>
-        <h3>${escapeHtml(item.minecraft_name)}</h3><span class="rank">${escapeHtml(item.rank)}</span><p>${escapeHtml(item.description)}</p>
+        <div class="staff-head"><span class="staff-initial">${escapeHtml(initials(item.rank))}</span></div>
+        <h3>${escapeHtml(item.rank)}</h3><span class="rank">Yetkili kadrosu</span><p>${escapeHtml(item.description)}</p>
       </article>
     `).join("");
   }
@@ -373,11 +373,12 @@
         event.currentTarget.reset(); refreshPanelAnnouncements(); refreshAnnouncements(); toast("Duyuru yayınlandı.","success");
       });
     } else if (tab === "staff") {
-      content.innerHTML = `<form class="panel-form" id="staffPanelForm"><div class="form-row"><label>Minecraft adı<input name="minecraft_name" maxlength="16" required /></label><label>Rütbe<input name="rank" maxlength="30" required /></label></div><label>Görev açıklaması<textarea name="description" maxlength="160" required></textarea></label><button class="primary-button" type="submit">Yetkili ekle</button></form><div class="panel-list" id="staffPanelList"></div>`;
+      content.innerHTML = `<form class="panel-form" id="staffPanelForm"><label>Rütbe<input name="rank" maxlength="30" required /></label><label>Görev açıklaması<textarea name="description" maxlength="160" required></textarea></label><button class="primary-button" type="submit">Yetkili ekle</button></form><div class="panel-list" id="staffPanelList"></div>`;
       refreshPanelStaff();
       $("#staffPanelForm").addEventListener("submit", async event => {
         event.preventDefault();
         const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+        values.minecraft_name = "";
         await insert("staff", values);
         event.currentTarget.reset(); refreshPanelStaff(); renderStaff(); toast("Yetkili eklendi.","success");
       });
@@ -406,7 +407,7 @@
   }
   async function refreshPanelStaff() {
     const items = await list("staff").catch(()=>[]);
-    $("#staffPanelList").innerHTML = items.map(item => `<article class="panel-item"><div><strong>${escapeHtml(item.minecraft_name)}</strong><p>${escapeHtml(item.rank)} • ${escapeHtml(item.description)}</p></div><small>Yetkili</small><div class="panel-actions"><button type="button" class="danger" data-delete-table="staff" data-delete-id="${item.id}">Çıkar</button></div></article>`).join("") || `<div class="empty-state">Yetkili yok.</div>`;
+    $("#staffPanelList").innerHTML = items.map(item => `<article class="panel-item"><div><strong>${escapeHtml(item.rank)}</strong><p>${escapeHtml(item.description)}</p></div><small>Yetkili</small><div class="panel-actions"><button type="button" class="danger" data-delete-table="staff" data-delete-id="${item.id}">Çıkar</button></div></article>`).join("") || `<div class="empty-state">Yetkili yok.</div>`;
     bindPanelActions();
   }
 
