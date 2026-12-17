@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#17120f" />
+    <meta name="description" content="EkmekSMP - Java Edition Survival Minecraft topluluğu" />
+    <title>EkmekSMP — Survival topluluğu</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://mc-heads.net" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar" id="topbar">
+      <a class="brand" href="#anasayfa" aria-label="EkmekSMP ana sayfa">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span>Ekmek<span>SMP</span></span>
+      </a>
+      <nav class="nav" id="mainNav" aria-label="Ana navigasyon">
+        <a href="#anasayfa" class="active">Ana Sayfa</a>
+        <a href="#basvurular">Başvurular</a>
+        <a href="#kurallar">Kurallar</a>
+        <a href="#ekip">Ekip</a>
+        <a href="#duyurular">Duyurular</a>
+        <a href="#destek">Destek</a>
+      </nav>
+      <button class="menu-button" id="menuButton" type="button" aria-label="Menüyü aç" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </header>
+
+    <main>
+      <section class="hero" id="anasayfa">
+        <div class="hero-grid"></div>
+        <div class="hero-orb hero-orb-one"></div>
+        <div class="hero-orb hero-orb-two"></div>
+        <div class="hero-inner">
+          <div class="hero-copy reveal">
+            <div class="eyebrow"><span class="status-dot"></span> Java Edition • Survival SMP</div>
+            <h1><span>EKMEK</span><b>SMP</b></h1>
+            <p>Biraz macera, biraz dostluk. Kendi hikâyeni ekmekle, birlikte büyü.</p>
+            <div class="server-box">
+              <div>
+                <span>Sunucu IP</span>
+                <strong id="serverIp">EkmekSmp3.aternos.me</strong>
+              </div>
+              <button class="copy-button" id="copyIp" type="button" aria-label="Sunucu IP adresini kopyala">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M5 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/></svg>
+                <span>Kopyala</span>
+              </button>
+            </div>
+          </div>
+          <div class="hero-card reveal">
+            <div class="server-status">
+              <span><i id="statusDot"></i><b id="statusText">Durum kontrol ediliyor</b></span>
+              <span id="statusLatency">— ms</span>
+            </div>
+            <div class="player-stack" id="playerStack">
+              <img src="https://mc-heads.net/avatar/Steve/48" alt="" />
+              <img src="https://mc-heads.net/avatar/Alex/48" alt="" />
+              <img src="https://mc-heads.net/avatar/Notch/48" alt="" />
+              <span id="playerCount">0</span>
+            </div>
+            <div class="hero-stats">
+              <div><span>Aktif oyuncu</span><strong id="activePlayers">0</strong></div>
+              <div><span>Minecraft</span><strong>1.21.11</strong></div>
+              <div><span>Platform</span><strong>Java</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="join-strip reveal">
+        <div class="join-step"><b>01</b><div><strong>Minecraft'ı aç</strong><span>Java Edition sürümünü seç</span></div></div>
+        <div class="join-step"><b>02</b><div><strong>Sunucu ekle</strong><span>IP adresini yapıştır</span></div></div>
+        <div class="join-step"><b>03</b><div><strong>Maceraya katıl</strong><span>Dünya seni bekliyor</span></div></div>
+      </section>
+
+      <section class="section" id="duyurular">
+        <div class="section-heading reveal">
+          <div><span class="kicker">HABERLER</span><h2>Son duyurular</h2></div>
+          <a class="text-link" href="#duyurular">Tümünü gör <span>→</span></a>
+        </div>
+        <div class="announcement-grid" id="announcementGrid"></div>
+      </section>
+
+      <section class="section application-section" id="basvurular">
+        <div class="section-heading reveal">
+          <div><span class="kicker">TOPLULUK</span><h2>Yetkili başvuruları</h2></div>
+          <span class="live-label"><i></i> Canlı</span>
+        </div>
+        <div class="application-shell reveal">
+          <div class="channel-head">
+            <div class="channel-icon">#</div>
+            <div><strong>yetkili-basvurulari</strong><span>EkmekSMP takımına katılmak isteyip istemediğini anlat.</span></div>
+          </div>
+          <div class="message-list" id="applicationList" aria-live="polite"></div>
+          <form class="message-composer" id="applicationForm">
+            <div class="composer-avatar"><img id="composerAvatar" src="https://mc-heads.net/avatar/Steve/64" alt="" /></div>
+            <div class="composer-fields">
+              <div class="form-row">
+                <label>Minecraft kullanıcı adı
+                  <input name="minecraft_name" maxlength="16" minlength="3" pattern="[A-Za-z0-9_]+" required placeholder="OyuncuAdın" />
+                </label>
+                <label>Yaş
+                  <input name="age" type="number" min="13" max="99" required placeholder="16" />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>Başvurulan rütbe
+                  <select name="rank" required>
+                    <option value="">Seçin</option>
+                    <option>Moderatör</option>
+                    <option>Yapımcı</option>
+                    <option>Destek Uzmanı</option>
+                  </select>
+                </label>
+                <label>Günlük aktiflik
+                  <select name="activity" required>
+                    <option value="">Seçin</option>
+                    <option>1–2 saat</option>
+                    <option>2–4 saat</option>
+                    <option>4–6 saat</option>
+                    <option>6+ saat</option>
+                  </select>
+                </label>
+              </div>
+              <label>Yetkili deneyimi
+                <textarea name="experience" maxlength="300" required placeholder="Daha önce görev aldın mı?"></textarea>
+              </label>
+              <label>Neden yetkili olmak istiyorsun?
+                <textarea name="reason" maxlength="600" required placeholder="Motivasyonunu anlat..."></textarea>
+              </label>
+              <div class="composer-footer">
+                <span id="applicationCharCount">0 / 900 karakter</span>
+                <button class="primary-button" type="submit">Başvuruyu gönder <span>↗</span></button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="section" id="kurallar">
+        <div class="section-heading reveal">
+          <div><span class="kicker">KOMUTA KURALLARI</span><h2>Birlikte adil kalalım</h2></div>
+        </div>
+        <div class="rules-grid">
+          <article class="rule-card reveal"><b>01</b><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><h3>Hile yasaktır</h3><p>X-ray, killaura veya avantaj sağlayan modlar kesinlikle yasaktır.</p></article>
+          <article class="rule-card reveal"><b>02</b><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M12 4v16"/><path d="m4 10 8-6 8 6"/><path d="M4 14h16"/></svg><h3>Küfür yasaktır</h3><p>Oyunculara ve yetkililere saygılı, güvenli bir ortamdayız.</p></article>
+          <article class="rule-card reveal"><b>03</b><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z"/></svg><h3>Reklam yapma</h3><p>Başka sunucu, site veya sosyal medya reklamı yapılamaz.</p></article>
+          <article class="rule-card reveal"><b>04</b><svg viewBox="0 0 24 24"><path d="m8 9 4-4 4 4"/><path d="M12 5v14"/><path d="m8 15 4 4 4-4"/></svg><h3>Bug kullanma</h3><p>Oyun hataları ve açıklar bildirilmelidir; istismar edilmez.</p></article>
+          <article class="rule-card reveal"><b>05</b><svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z"/><path d="M8 15h8M9 9h.01M15 9h.01"/></svg><h3>Rahatsızlık yok</h3><p>Her oyuncu, taciz ve istenmeyen davranışlardan uzak yaşar.</p></article>
+          <article class="rule-card reveal"><b>06</b><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 20V10l6-6 6 6v10"/><path d="M9 20v-6h6v6"/></svg><h3>Ekonomiyi koru</h3><p>Server ekonomisini bozacak açıklar veya yöntemlere izin verilmez.</p></article>
+        </div>
+      </section>
+
+      <section class="section" id="ekip">
+        <div class="section-heading reveal">
+          <div><span class="kicker">YÖNETİM EKİBİ</span><h2>Yetkililerimiz</h2></div>
+        </div>
+        <div class="staff-grid" id="staffGrid"></div>
+      </section>
+
+      <section class="section support-section" id="destek">
+        <div class="support-grid">
+          <div class="support-copy reveal">
+            <span class="kicker">YARDIMA MI İHTİYAÇ VAR?</span>
+            <h2>Destek Merkezi</h2>
+            <p>Bir sorunla karşılaştın veya yardım mı istiyorsun? Talebini gönder, ekibimiz en kısa sürede incelesin.</p>
+            <button class="secondary-button" type="button" data-open-support>Destek talebi oluştur <span>→</span></button>
+          </div>
+          <div class="report-card reveal">
+            <div class="report-icon">!</div>
+            <div><span>Şikâyet sistemi</span><h3>Kurallara aykırı davranış mı gördün?</h3></div>
+            <button type="button" data-open-report aria-label="Şikayet oluştur">→</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-main">
+        <div class="footer-brand">
+          <a class="brand" href="#anasayfa"><span class="brand-mark" aria-hidden="true"><span></span></span><span>Ekmek<span>SMP</span></span></a>
+          <p>Birlikte inşa edilen, birlikte büyüyen Minecraft topluluğu.</p>
+        </div>
+        <div class="footer-column"><strong>Sunucu</strong><a href="#anasayfa">Nasıl Katılırım?</a><a href="#kurallar">Kurallar</a><a href="#ekip">Yetkili Kadrosu</a></div>
+        <div class="footer-column"><strong>Topluluk</strong><a href="#basvurular">Başvurular</a><a href="#destek">Destek</a><button type="button" data-open-report>Şikâyet</button><a href="#admin">Yönetim</a></div>
+        <div class="footer-column"><strong>Bağlantı</strong><span>Minecraft 1.21.11</span><button class="footer-ip" type="button" data-copy-ip>EkmekSmp3.aternos.me</button></div>
+      </div>
+      <div class="footer-bottom"><span>© <b id="year"></b> EkmekSMP. Tüm hakları saklıdır.</span><span class="made-with">Survival dünyasının tadını çıkar.</span></div>
+    </footer>
+
+    <dialog class="modal" id="supportModal">
+      <form method="dialog" class="modal-card" id="supportForm">
+        <button class="modal-close" value="cancel" aria-label="Kapat">×</button>
+        <span class="kicker">DESTEK MERKEZİ</span><h2>Sorununuzu bildirin</h2>
+        <label>Minecraft kullanıcı adı<input name="minecraft_name" maxlength="16" required /></label>
+        <label>Sorun kategorisi<select name="category" required><option value="">Seçin</option><option>Oyun içi hata</option><option>Yetkili şikâyeti</option><option>Para / ekonomi</option><option>Bağlantı sorunu</option><option>Diğer</option></select></label>
+        <label>Açıklama<textarea name="description" maxlength="1000" required></textarea></label>
+        <label>Kanıt bağlantısı <span>(isteğe bağlı)</span><input name="evidence_url" type="url" placeholder="https://" /></label>
+        <button class="primary-button" type="submit">Talebi gönder <span>↗</span></button>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="reportModal">
+      <form method="dialog" class="modal-card" id="reportForm">
+        <button class="modal-close" value="cancel" aria-label="Kapat">×</button>
+        <span class="kicker">ŞİKÂYET SİSTEMİ</span><h2>Oyuncuyu şikâyet et</h2>
+        <label>Şikâyet edilen oyuncu<input name="reported_player" maxlength="16" required /></label>
+        <label>Şikâyet kategorisi<select name="category" required><option value="">Seçin</option><option>Hile kullanımı</option><option>Hakaret / küfür</option><option>Reklam</option><option>Taciz</option><option>Ekonomi istismarı</option><option>Diğer</option></select></label>
+        <label>Kanıt bağlantısı <span>(isteğe bağlı)</span><input name="evidence_url" type="url" placeholder="https://" /></label>
+        <label>Açıklama<textarea name="description" maxlength="1000" required></textarea></label>
+        <button class="primary-button" type="submit">Şikâyeti gönder <span>↗</span></button>
+      </form>
+    </dialog>
+
+    <dialog class="modal admin-modal" id="adminModal">
+      <div class="modal-card admin-login-card" id="adminLogin">
+        <button class="modal-close" id="adminModalClose" type="button" aria-label="Kapat">×</button>
+        <span class="kicker">GÜVENLİ ERİŞİM</span><h2>Yönetim girişi</h2>
+        <form id="adminLoginForm">
+          <label>E-posta<input name="email" type="email" autocomplete="username" required /></label>
+          <label>Şifre<input name="password" type="password" autocomplete="current-password" required /></label>
+          <button class="primary-button" type="submit">Panele giriş <span>→</span></button>
+        </form>
+        <p class="admin-note" id="adminNote">Kurulum tamamlanana kadar yönetim girişi kilitlidir.</p>
+      </div>
+    </dialog>
+
+    <dialog class="modal panel-modal" id="adminPanelModal">
+      <div class="admin-panel">
+        <aside class="panel-sidebar">
+          <a class="brand" href="#anasayfa"><span class="brand-mark" aria-hidden="true"><span></span></span><span>Ekmek<span>SMP</span></span></a>
+          <nav>
+            <button class="panel-tab active" type="button" data-panel-tab="overview">Genel bakış</button>
+            <button class="panel-tab" type="button" data-panel-tab="applications">Başvurular</button>
+            <button class="panel-tab" type="button" data-panel-tab="support">Destek</button>
+            <button class="panel-tab" type="button" data-panel-tab="reports">Şikâyetler</button>
+            <button class="panel-tab" type="button" data-panel-tab="announcements">Duyurular</button>
+            <button class="panel-tab" type="button" data-panel-tab="staff">Yetkililer</button>
+          </nav>
+          <button class="panel-logout" id="adminLogout" type="button">Güvenli çıkış</button>
+        </aside>
+        <div class="panel-main">
+          <header><div><span class="kicker">YÖNETİM PANELİ</span><h2 id="panelTitle">Genel bakış</h2></div><button class="modal-close panel-close" id="adminPanelClose" type="button" aria-label="Kapat">×</button></header>
+          <div class="panel-content" id="panelContent"></div>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
