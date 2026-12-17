@@ -31,7 +31,7 @@
       { id:"ann-3", title:"Bakım duyurusu", body:"Sunucu her Çarşamba saat 02.00'de kısa bakım geçirir.", category:"Duyuru", created_at:new Date(Date.now()-172800000).toISOString() }
     ],
     staff: [
-      { id:"staff-1", minecraft_name:"", rank:"Kurucu", description:"Sunucunun vizyonunu ve topluluğu yönetir.", color:"#e48a35" },
+      { id:"staff-1", minecraft_name:"AyazCute", rank:"Kurucu", description:"Sunucunun vizyonunu ve topluluğu yönetir.", color:"#e48a35" },
       { id:"staff-2", minecraft_name:"", rank:"Yapımcı", description:"Dünyaları, etkinlik alanlarını ve mekanları tasarlar.", color:"#83ad63" },
       { id:"staff-3", minecraft_name:"", rank:"Moderatör", description:"Oyuncu güvenliği ve topluluk kurallarını denetler.", color:"#6e9db1" },
       { id:"staff-4", minecraft_name:"", rank:"Destek", description:"Soruları yanıtlar ve destek taleplerini takip eder.", color:"#bd7872" }
