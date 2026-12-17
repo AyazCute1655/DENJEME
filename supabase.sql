@@ -24,6 +24,7 @@ create table if not exists public.support (
   category text not null,
   description text not null check (char_length(description) between 1 and 1000),
   evidence_url text,
+  status text not null default 'Beklemede',
   created_at timestamptz not null default now()
 );
 
@@ -33,8 +34,12 @@ create table if not exists public.reports (
   category text not null,
   description text not null check (char_length(description) between 1 and 1000),
   evidence_url text,
+  status text not null default 'Beklemede',
   created_at timestamptz not null default now()
 );
+
+alter table public.support add column if not exists status text not null default 'Beklemede';
+alter table public.reports add column if not exists status text not null default 'Beklemede';
 
 create table if not exists public.announcements (
   id uuid primary key default gen_random_uuid(),
@@ -104,6 +109,8 @@ drop policy if exists "support admin read" on public.support;
 create policy "support admin read" on public.support for select using (public.is_admin());
 drop policy if exists "support admin delete" on public.support;
 create policy "support admin delete" on public.support for delete using (public.is_admin());
+drop policy if exists "support admin update" on public.support;
+create policy "support admin update" on public.support for update using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "reports public insert" on public.reports;
 create policy "reports public insert" on public.reports for insert
@@ -115,6 +122,8 @@ drop policy if exists "reports admin read" on public.reports;
 create policy "reports admin read" on public.reports for select using (public.is_admin());
 drop policy if exists "reports admin delete" on public.reports;
 create policy "reports admin delete" on public.reports for delete using (public.is_admin());
+drop policy if exists "reports admin update" on public.reports;
+create policy "reports admin update" on public.reports for update using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "announcements public read" on public.announcements;
 create policy "announcements public read" on public.announcements for select using (true);

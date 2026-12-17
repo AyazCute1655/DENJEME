@@ -261,7 +261,10 @@
     const submit = form.querySelector('[type="submit"]');
     submit.disabled = true;
     try {
-      await insert("support", Object.fromEntries(new FormData(form).entries()));
+      const data = Object.fromEntries(new FormData(form).entries());
+      data.status = "Beklemede";
+      data.created_at = now();
+      await insert("support", data);
       form.reset(); supportModal.close(); toast("Destek talebiniz yönetim ekibine gönderildi.", "success");
     } catch (error) { toast(error.message || "Talep gönderilemedi.", "error"); }
     submit.disabled = false;
@@ -272,7 +275,10 @@
     const submit = form.querySelector('[type="submit"]');
     submit.disabled = true;
     try {
-      await insert("reports", Object.fromEntries(new FormData(form).entries()));
+      const data = Object.fromEntries(new FormData(form).entries());
+      data.status = "Beklemede";
+      data.created_at = now();
+      await insert("reports", data);
       form.reset(); reportModal.close(); toast("Şikâyetiniz güvenli şekilde kaydedildi.", "success");
     } catch (error) { toast(error.message || "Şikâyet gönderilemedi.", "error"); }
     submit.disabled = false;
@@ -357,11 +363,11 @@
       bindPanelActions();
     } else if (tab === "support") {
       const items = await list("support").catch(()=>[]);
-      content.innerHTML = `<div class="panel-list">${items.slice().reverse().map(item => `<article class="panel-item"><div><strong>${escapeHtml(item.minecraft_name)}</strong><p>${escapeHtml(item.category)} — ${escapeHtml(item.description)}</p></div><small>${formatDate(item.created_at)}</small><div class="panel-actions">${item.evidence_url ? `<a class="panel-actions" href="${escapeHtml(item.evidence_url)}" target="_blank"><button type="button">Kanıt</button></a>` : ""}<button type="button" class="danger" data-delete-table="support" data-delete-id="${item.id}">Sil</button></div></article>`).join("") || `<div class="empty-state">Destek talebi bulunmuyor.</div>`}</div>`;
+      content.innerHTML = `<div class="panel-list ticket-list">${items.slice().reverse().map(item => panelTicket(item, "support")).join("") || `<div class="empty-state">Destek talebi bulunmuyor.</div>`}</div>`;
       bindPanelActions();
     } else if (tab === "reports") {
       const items = await list("reports").catch(()=>[]);
-      content.innerHTML = `<div class="panel-list">${items.slice().reverse().map(item => `<article class="panel-item"><div><strong>${escapeHtml(item.reported_player)}</strong><p>${escapeHtml(item.category)} — ${escapeHtml(item.description)}</p></div><small>${formatDate(item.created_at)}</small><div class="panel-actions">${item.evidence_url ? `<a href="${escapeHtml(item.evidence_url)}" target="_blank"><button type="button">Kanıt</button></a>` : ""}<button type="button" class="danger" data-delete-table="reports" data-delete-id="${item.id}">Sil</button></div></article>`).join("") || `<div class="empty-state">Şikâyet bulunmuyor.</div>`}</div>`;
+      content.innerHTML = `<div class="panel-list ticket-list">${items.slice().reverse().map(item => panelTicket(item, "reports")).join("") || `<div class="empty-state">Şikâyet bulunmuyor.</div>`}</div>`;
       bindPanelActions();
     } else if (tab === "announcements") {
       content.innerHTML = `<form class="panel-form" id="announcementPanelForm"><div class="form-row"><label>Başlık<input name="title" maxlength="100" required /></label><label>Kategori<select name="category"><option>Duyuru</option><option>Güncelleme</option><option>Etkinlik</option><option>Bakım</option></select></label></div><label>İçerik<textarea name="body" maxlength="500" required></textarea></label><button class="primary-button" type="submit">Duyuru yayınla</button></form><div class="panel-list" id="announcementPanelList"></div>`;
@@ -388,10 +394,40 @@
   function panelApplication(item) {
     return `<article class="panel-item"><div><strong>${escapeHtml(item.minecraft_name)} • ${escapeHtml(item.rank)}</strong><p>${escapeHtml(item.reason)}</p><small>${escapeHtml(item.status || "Beklemede")} • ${formatDate(item.created_at)}</small></div><small>${escapeHtml(item.age)} yaş • ${escapeHtml(item.activity)}</small><div class="panel-actions"><button type="button" data-status-id="${item.id}" data-status="Onaylandı">Onayla</button><button type="button" data-status-id="${item.id}" data-status="Reddedildi">Reddet</button><button type="button" class="danger" data-delete-table="applications" data-delete-id="${item.id}">Sil</button></div></article>`;
   }
+  function panelTicket(item, table) {
+    const isReport = table === "reports";
+    const player = isReport ? item.reported_player : item.minecraft_name;
+    const categoryLabel = isReport ? "Şikâyet edilen" : "Gönderen";
+    const status = item.status || "Beklemede";
+    const statusClass = status === "Çözüldü" ? "ticket-status resolved" : status === "İnceleniyor" ? "ticket-status reviewing" : "ticket-status";
+    return `<article class="panel-ticket">
+      <div class="ticket-header">
+        <div><span>${categoryLabel}</span><strong>${escapeHtml(player)}</strong></div>
+        <span class="${statusClass}">${escapeHtml(status)}</span>
+      </div>
+      <div class="ticket-fields">
+        <div><span>Kategori</span><strong>${escapeHtml(item.category)}</strong></div>
+        <div><span>Gönderim</span><strong>${formatDate(item.created_at)}</strong></div>
+      </div>
+      <p>${escapeHtml(item.description)}</p>
+      <div class="panel-actions">
+        ${item.evidence_url ? `<a href="${escapeHtml(item.evidence_url)}" target="_blank"><button type="button">Kanıtı aç</button></a>` : ""}
+        <button type="button" data-ticket-status-table="${table}" data-ticket-status-id="${item.id}" data-ticket-status="İnceleniyor">İncele</button>
+        <button type="button" data-ticket-status-table="${table}" data-ticket-status-id="${item.id}" data-ticket-status="Çözüldü">Çöz</button>
+        <button type="button" class="danger" data-delete-table="${table}" data-delete-id="${item.id}">Sil</button>
+      </div>
+    </article>`;
+  }
   function bindPanelActions() {
     $$("[data-status-id]").forEach(button => button.addEventListener("click", async () => {
       await update("applications", button.dataset.statusId, { status:button.dataset.status });
       refreshApplications(); switchPanel("applications"); toast("Başvuru durumu güncellendi.","success");
+    }));
+    $$("[data-ticket-status-id]").forEach(button => button.addEventListener("click", async () => {
+      const table = button.dataset.ticketStatusTable;
+      await update(table, button.dataset.ticketStatusId, { status:button.dataset.ticketStatus });
+      switchPanel(table === "support" ? "support" : "reports");
+      toast("Talep durumu güncellendi.","success");
     }));
     $$("[data-delete-table]").forEach(button => button.addEventListener("click", async () => {
       await remove(button.dataset.deleteTable, button.dataset.deleteId);
