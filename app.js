@@ -111,42 +111,9 @@
     writeLocal(localData);
   }
 
-  function renderApplications(items) {
-    const listElement = $("#applicationList");
-    if (!items.length) {
-      listElement.innerHTML = `<div class="empty-state"><div><strong>Henüz başvuru yok</strong><br><small>İlk başvuruyu sen gönderebilirsin.</small></div></div>`;
-      return;
-    }
-    listElement.innerHTML = items.map(item => `
-      <article class="application-message">
-        <img src="https://mc-heads.net/avatar/${encodeURIComponent(item.minecraft_name)}/48" alt="${escapeHtml(item.minecraft_name)}" onerror="this.style.display='none'" />
-        <div class="message-main">
-          <div class="message-meta"><strong>${escapeHtml(item.minecraft_name)}</strong><span>${formatDate(item.created_at)}</span><span class="status-pill ${escapeHtml(item.status).toLowerCase()}">${escapeHtml(item.status || "Beklemede")}</span></div>
-          <div class="message-content">
-            <div class="message-fields">
-              <span><b>Yaş</b><em>${escapeHtml(item.age)}</em></span>
-              <span><b>Rütbe</b><em>${escapeHtml(item.rank)}</em></span>
-              <span><b>Aktiflik</b><em>${escapeHtml(item.activity)}</em></span>
-              <span><b>Kalan süre</b><em>${remainingTime(item.created_at)}</em></span>
-            </div>
-            <p class="message-text"><b>Deneyim:</b> ${escapeHtml(item.experience)}</p>
-            <p class="message-text"><b>Neden:</b> ${escapeHtml(item.reason)}</p>
-          </div>
-        </div>
-      </article>
-    `).join("");
-  }
-  function remainingTime(createdAt) {
-    const left = new Date(createdAt).getTime() + 86400000 - Date.now();
-    if (left <= 0) return "Sona eriyor";
-    const hours = Math.floor(left / 3600000);
-    return `${hours} saat`;
-  }
-  async function refreshApplications() {
+  function refreshApplications() {
     pruneLocal();
-    try { renderApplications(await list("applications")); } catch (_) {
-      renderApplications(localData.applications || []);
-    }
+    $("#applicationList").innerHTML = `<div class="empty-state"><div><strong>Başvurular gizlidir</strong><br><small>Başvuruları yalnızca yetkililer yönetim panelinden görebilir.</small></div></div>`;
   }
 
   function renderAnnouncements(items) {

@@ -82,7 +82,8 @@ create trigger on_auth_user_created after insert on auth.users
 for each row execute function public.handle_new_user();
 
 drop policy if exists "applications public read" on public.applications;
-create policy "applications public read" on public.applications for select using (true);
+drop policy if exists "applications admin read" on public.applications;
+create policy "applications admin read" on public.applications for select using (public.is_admin());
 drop policy if exists "applications public insert" on public.applications;
 create policy "applications public insert" on public.applications for insert
 with check (

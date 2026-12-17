@@ -28,6 +28,7 @@ Tarayıcıdan `http://localhost:8080` adresini açın.
 ## Güvenlik
 
 - `service_role` anahtarı yalnızca sunucu tarafında tutulur; proje dosyalarına eklenmez.
-- Yönetim işlemleri Supabase Auth ve RLS politikalarıyla korunur.
+- Yetkili girişi Supabase Auth hesabı ve `profiles.is_admin` rolüyle doğrulanır; ortak parola istemci koduna eklenmez.
+- Yetkili başvuruları, destek talepleri ve şikâyetler RLS ile yalnızca yetkili hesaplara gösterilir.
 - Başvurular 24 saat sonra `pg_cron` ile otomatik olarak silinir.
 - Gerçek zamanlı güncelleme Supabase Realtime üzerinden sağlanır.
