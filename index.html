@@ -88,7 +88,7 @@
       <section class="section application-section" id="basvurular">
         <div class="section-heading reveal">
           <div><span class="kicker">TOPLULUK</span><h2>Yetkili başvuruları</h2></div>
-          <span class="live-label"><i></i> Canlı</span>
+          <button class="primary-button" type="button" data-toggle-composer="applicationForm">Yeni başvuru <span>＋</span></button>
         </div>
         <div class="application-shell reveal">
           <div class="channel-head">
@@ -96,7 +96,7 @@
             <div><strong>yetkili-basvurulari</strong><span>EkmekSMP takımına katılmak isteyip istemediğini anlat.</span></div>
           </div>
           <div class="message-list" id="applicationList" aria-live="polite"></div>
-          <form class="message-composer" id="applicationForm">
+          <form class="message-composer" id="applicationForm" hidden>
             <div class="composer-avatar"><img id="composerAvatar" src="https://mc-heads.net/avatar/Steve/64" alt="" /></div>
             <div class="composer-fields">
               <div class="form-row">
@@ -190,6 +190,22 @@
             <button type="button" data-open-report aria-label="Şikayet oluştur">→</button>
           </div>
         </div>
+        <div class="community-board-grid">
+          <section class="community-board reveal" aria-labelledby="supportBoardTitle">
+            <header class="community-board-heading">
+              <div><span class="kicker">TOPLULUK DESTEĞİ</span><h2 id="supportBoardTitle">Destek mesajları</h2></div>
+              <button class="secondary-button" type="button" data-open-support>Yeni mesaj <span>＋</span></button>
+            </header>
+            <div class="community-feed" id="supportFeed" aria-live="polite"></div>
+          </section>
+          <section class="community-board reveal" aria-labelledby="reportBoardTitle">
+            <header class="community-board-heading">
+              <div><span class="kicker">GÜVENLİ TOPLULUK</span><h2 id="reportBoardTitle">Şikâyetler</h2></div>
+              <button class="secondary-button" type="button" data-open-report>Yeni şikâyet <span>＋</span></button>
+            </header>
+            <div class="community-feed" id="reportFeed" aria-live="polite"></div>
+          </section>
+        </div>
       </section>
     </main>
 
@@ -209,11 +225,11 @@
     <dialog class="modal" id="supportModal">
       <form method="dialog" class="modal-card" id="supportForm">
         <button class="modal-close" value="cancel" aria-label="Kapat">×</button>
-        <span class="kicker">DESTEK MERKEZİ</span><h2>Sorununuzu bildirin</h2>
-        <label>Minecraft kullanıcı adı<input name="minecraft_name" maxlength="16" required /></label>
+        <span class="kicker">DESTEK MERKEZİ</span><h2>Yeni destek mesajı</h2>
+        <p class="privacy-note">Gönderiniz herkese açık görünür. Telefon, e-posta veya IP adresi paylaşmayın; kullanıcı adınız otomatik oluşturulur.</p>
         <label>Sorun kategorisi<select name="category" required><option value="">Seçin</option><option>Oyun içi hata</option><option>Yetkili şikâyeti</option><option>Para / ekonomi</option><option>Bağlantı sorunu</option><option>Diğer</option></select></label>
         <label>Açıklama<textarea name="description" maxlength="1000" required></textarea></label>
-        <label>Kanıt bağlantısı <span>(isteğe bağlı)</span><input name="evidence_url" type="url" placeholder="https://" /></label>
+        <label>Yetkililer için özel kanıt bağlantısı <span>(isteğe bağlı, herkese gösterilmez)</span><input name="evidence_url" type="url" placeholder="https://" /></label>
         <button class="primary-button" type="submit">Talebi gönder <span>↗</span></button>
       </form>
     </dialog>
@@ -222,9 +238,10 @@
       <form method="dialog" class="modal-card" id="reportForm">
         <button class="modal-close" value="cancel" aria-label="Kapat">×</button>
         <span class="kicker">ŞİKÂYET SİSTEMİ</span><h2>Oyuncuyu şikâyet et</h2>
-        <label>Şikâyet edilen oyuncu<input name="reported_player" maxlength="16" required /></label>
+        <p class="privacy-note">Şikâyet metni herkese açık görünür. Kişisel bilgi paylaşmayın; kanıt bağlantısı yalnızca yetkililere görünür.</p>
+        <label>Şikâyet edilen oyuncu<input name="reported_player" maxlength="16" minlength="3" pattern="[A-Za-z0-9_]+" required /></label>
         <label>Şikâyet kategorisi<select name="category" required><option value="">Seçin</option><option>Hile kullanımı</option><option>Hakaret / küfür</option><option>Reklam</option><option>Taciz</option><option>Ekonomi istismarı</option><option>Diğer</option></select></label>
-        <label>Kanıt bağlantısı <span>(isteğe bağlı)</span><input name="evidence_url" type="url" placeholder="https://" /></label>
+        <label>Yetkililer için özel kanıt bağlantısı <span>(isteğe bağlı, herkese gösterilmez)</span><input name="evidence_url" type="url" placeholder="https://" /></label>
         <label>Açıklama<textarea name="description" maxlength="1000" required></textarea></label>
         <button class="primary-button" type="submit">Şikâyeti gönder <span>↗</span></button>
       </form>

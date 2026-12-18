@@ -8,6 +8,7 @@
   const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
   const storageKey = "ekmek-smp-data-v1";
   const now = () => new Date().toISOString();
+  const communityTables = new Set(["applications", "support", "reports", "community_comments"]);
 
   const seed = {
     applications: [
@@ -81,10 +82,16 @@
   }
   async function insert(table, item) {
     if (supabase) {
+      if (communityTables.has(table)) {
+        const { error } = await supabase.from(table).insert(item);
+        if (error) throw error;
+        return null;
+      }
       const { data, error } = await supabase.from(table).insert(item).select().single();
       if (error) throw error;
       return data;
     }
+    if (communityTables.has(table)) throw new Error("Kalıcı gönderiler için Supabase bağlantısı gerekli.");
     item.id = item.id || `local-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     item.created_at = item.created_at || now();
     localData[table].push(item);
@@ -111,9 +118,141 @@
     writeLocal(localData);
   }
 
+  async function ensureCommunitySession() {
+    if (!supabase) throw new Error("Kalıcı gönderiler için Supabase bağlantısı gerekli.");
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (session) return session;
+    const { data, error } = await supabase.auth.signInAnonymously();
+    if (error) throw new Error("Otomatik kullanıcı hesabı oluşturulamadı. Supabase'de anonim giriş açık olmalı.");
+    return data.session;
+  }
+
+  const hasPublicPersonalInfo = value =>
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(value) ||
+    /(^|[^0-9])([0-9]{1,3}\.){3}[0-9]{1,3}([^0-9]|$)/.test(value) ||
+    /(^|[^0-9])[+]?[0-9][0-9 ()-]{6,}[0-9]([^0-9]|$)/.test(value);
+
+  function statusClass(status) {
+    if (status === "Çözüldü" || status === "Kabul Edildi") return "community-status resolved";
+    if (status === "İnceleniyor") return "community-status reviewing";
+    if (status === "Reddedildi") return "community-status rejected";
+    return "community-status pending";
+  }
+
+  function renderCommunityPost(post, comments) {
+    const isApplication = post.post_type === "applications";
+    const isReport = post.post_type === "reports";
+    const details = isApplication
+      ? `<div class="community-details"><span><b>Minecraft</b>${escapeHtml(post.player_name)}</span><span><b>Yaş</b>${escapeHtml(post.age)}</span><span><b>Aktiflik</b>${escapeHtml(post.activity)}</span></div><p><b>Deneyim:</b> ${escapeHtml(post.experience)}</p>`
+      : isReport ? `<p class="reported-player"><b>Şikâyet edilen:</b> ${escapeHtml(post.reported_player)}</p>` : "";
+    const commentCards = comments.map(comment => `
+      <article class="community-comment">
+        <div class="comment-meta"><strong>${escapeHtml(comment.author_name)}</strong>${comment.is_staff ? `<span class="staff-badge">Yetkili</span>` : ""}<time>${formatDate(comment.created_at)}</time></div>
+        <p>${escapeHtml(comment.body)}</p>
+      </article>`).join("");
+    return `<article class="community-post">
+      <header class="community-post-header">
+        <div class="community-author"><span class="author-avatar">${escapeHtml(initials(post.author_name))}</span><div><strong>${escapeHtml(post.author_name)}</strong><time>${formatDate(post.created_at)}</time></div></div>
+        <span class="${statusClass(post.status)}">${escapeHtml(post.status)}</span>
+      </header>
+      <div class="community-post-body">
+        <span class="community-category">${escapeHtml(post.category)}${post.title && post.title !== post.category ? ` · ${escapeHtml(post.title)}` : ""}</span>
+        ${details}
+        <p>${escapeHtml(post.body)}</p>
+        ${isApplication && post.reason !== post.body ? `<p><b>Neden:</b> ${escapeHtml(post.reason)}</p>` : ""}
+      </div>
+      <section class="post-comments">
+        <header><strong>Yorumlar</strong><span>${comments.length}</span></header>
+        <div class="comment-list">${commentCards || `<p class="no-comments">Henüz yorum yok.</p>`}</div>
+        <form class="comment-form" data-post-type="${escapeHtml(post.post_type)}" data-post-id="${escapeHtml(post.id)}">
+          <label class="sr-only" for="comment-${escapeHtml(post.id)}">Yorum yaz</label>
+          <textarea id="comment-${escapeHtml(post.id)}" name="body" maxlength="1000" required placeholder="Yorumunu yaz..." rows="2"></textarea>
+          <button class="secondary-button" type="submit">Yorum yap <span>↗</span></button>
+        </form>
+      </section>
+    </article>`;
+  }
+
+  function renderCommunityFeed(element, posts, comments, type) {
+    const items = posts.filter(post => post.post_type === type);
+    if (!items.length) {
+      element.innerHTML = `<div class="empty-state"><div><strong>Henüz gönderi yok</strong><br><small>Yeni bir gönderi oluşturarak konuşmayı başlat.</small></div></div>`;
+      return;
+    }
+    element.innerHTML = items.map(post => renderCommunityPost(
+      post,
+      comments.filter(comment => comment.post_type === type && comment.post_id === post.id)
+    )).join("");
+  }
+
+  async function fetchAllCommunityRows(view, order) {
+    const rows = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await supabase.from(view).select("*")
+        .order(order, { ascending:false }).range(offset, offset + 499);
+      if (error) throw error;
+      rows.push(...(data || []));
+      if (!data || data.length < 500) return rows;
+    }
+  }
+
+  async function refreshCommunityFeeds() {
+    const feeds = [$("#applicationList"), $("#supportFeed"), $("#reportFeed")];
+    if (!supabase) {
+      feeds.forEach(feed => { feed.innerHTML = `<div class="empty-state"><div><strong>Veritabanı bağlantısı gerekli</strong><br><small>Gönderiler kalıcı olarak saklanabilmesi için Supabase ayarı yapılmalıdır.</small></div></div>`; });
+      return;
+    }
+    try {
+      const drafts = new Map($$(".comment-form").map(form => [
+        `${form.dataset.postType}:${form.dataset.postId}`,
+        form.elements.body.value
+      ]));
+      const { error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const [orderedPosts, comments] = await Promise.all([
+        fetchAllCommunityRows("community_public_posts", "created_at"),
+        fetchAllCommunityRows("community_public_comments", "created_at")
+      ]);
+      renderCommunityFeed($("#applicationList"), orderedPosts, comments, "applications");
+      renderCommunityFeed($("#supportFeed"), orderedPosts, comments, "support");
+      renderCommunityFeed($("#reportFeed"), orderedPosts, comments, "reports");
+      $$(".comment-form").forEach(form => {
+        form.elements.body.value = drafts.get(`${form.dataset.postType}:${form.dataset.postId}`) || "";
+      });
+      bindCommentForms();
+    } catch (error) {
+      feeds.forEach(feed => { feed.innerHTML = `<div class="empty-state"><div><strong>Gönderiler yüklenemedi</strong><br><small>${escapeHtml(error.message || "Veritabanı bağlantısı kontrol edilemedi.")}</small></div></div>`; });
+    }
+  }
+
+  function bindCommentForms() {
+    $$(".comment-form").forEach(form => form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = form.querySelector('[type="submit"]');
+      const body = form.elements.body.value.trim();
+      if (!body) return toast("Yorum boş olamaz.", "error");
+      if (hasPublicPersonalInfo(body)) return toast("Yorumda e-posta, telefon veya IP adresi paylaşmayın.", "error");
+      button.disabled = true;
+      try {
+        await ensureCommunitySession();
+        await insert("community_comments", {
+          post_type:form.dataset.postType,
+          post_id:form.dataset.postId,
+          body
+        });
+        form.reset();
+        await refreshCommunityFeeds();
+        toast("Yorumunuz eklendi.", "success");
+      } catch (error) {
+        toast(error.message || "Yorum gönderilemedi.", "error");
+      } finally { button.disabled = false; }
+    }));
+  }
+
   function refreshApplications() {
     pruneLocal();
-    $("#applicationList").innerHTML = `<div class="empty-state"><div><strong>Başvurular gizlidir</strong><br><small>Başvuruları yalnızca yetkililer yönetim panelinden görebilir.</small></div></div>`;
+    refreshCommunityFeeds();
   }
 
   function renderAnnouncements(items) {
@@ -187,6 +326,11 @@
   const reportModal = $("#reportModal");
   $$("[data-open-support]").forEach(button => button.addEventListener("click", () => supportModal.showModal()));
   $$("[data-open-report]").forEach(button => button.addEventListener("click", () => reportModal.showModal()));
+  $$("[data-toggle-composer]").forEach(button => button.addEventListener("click", () => {
+    const form = $(`#${button.dataset.toggleComposer}`);
+    form.hidden = !form.hidden;
+    if (!form.hidden) form.scrollIntoView({ behavior:"smooth", block:"center" });
+  }));
 
   $("#applicationForm").addEventListener("input", event => {
     if (event.target.name === "minecraft_name" && event.target.value) {
@@ -201,22 +345,19 @@
     event.preventDefault();
     const form = event.currentTarget;
     const submit = form.querySelector('[type="submit"]');
-    const last = hasSupabase ? null : [...localData.applications].sort((a,b) => new Date(b.created_at)-new Date(a.created_at))[0];
-    if (!hasSupabase && last && Date.now() - new Date(last.created_at).getTime() < 60000) {
-      toast("Çok sık başvuru gönderiyorsunuz. Biraz bekleyin.", "error"); return;
-    }
+    const values = Object.fromEntries(new FormData(form).entries());
+    if (!values.experience.trim() || !values.reason.trim()) return toast("Başvuru alanları boş olamaz.", "error");
+    if (hasPublicPersonalInfo(`${values.experience} ${values.reason}`)) return toast("Başvuruda e-posta, telefon veya IP adresi paylaşmayın.", "error");
     submit.disabled = true;
-    const data = Object.fromEntries(new FormData(form).entries());
-    data.status = "Beklemede";
-    data.created_at = now();
     try {
-      await insert("applications", data);
+      await ensureCommunitySession();
+      await insert("applications", values);
       form.reset();
+      form.hidden = true;
       $("#composerAvatar").src = "https://mc-heads.net/avatar/Steve/64";
       $("#applicationCharCount").textContent = "0 / 900 karakter";
       await refreshApplications();
       toast("Başvurunuz yayınlandı.", "success");
-      $("#applicationList").scrollTop = $("#applicationList").scrollHeight;
     } catch (error) {
       toast(error.message || "Başvuru gönderilemedi.", "error");
     } finally { submit.disabled = false; }
@@ -226,29 +367,33 @@
     event.preventDefault();
     const form = event.currentTarget;
     const submit = form.querySelector('[type="submit"]');
+    const values = Object.fromEntries(new FormData(form).entries());
+    if (!values.description.trim()) return toast("Mesaj boş olamaz.", "error");
+    if (hasPublicPersonalInfo(values.description)) return toast("Mesajda e-posta, telefon veya IP adresi paylaşmayın.", "error");
+    values.evidence_url = values.evidence_url.trim() || null;
     submit.disabled = true;
     try {
-      const data = Object.fromEntries(new FormData(form).entries());
-      data.status = "Beklemede";
-      data.created_at = now();
-      await insert("support", data);
-      form.reset(); supportModal.close(); toast("Destek talebiniz yönetim ekibine gönderildi.", "success");
+      await ensureCommunitySession();
+      await insert("support", values);
+      form.reset(); supportModal.close(); await refreshCommunityFeeds(); toast("Destek mesajınız yayınlandı.", "success");
     } catch (error) { toast(error.message || "Talep gönderilemedi.", "error"); }
-    submit.disabled = false;
+    finally { submit.disabled = false; }
   });
   $("#reportForm").addEventListener("submit", async event => {
     event.preventDefault();
     const form = event.currentTarget;
     const submit = form.querySelector('[type="submit"]');
+    const values = Object.fromEntries(new FormData(form).entries());
+    if (!values.description.trim() || !values.reported_player.trim()) return toast("Şikâyet alanları boş olamaz.", "error");
+    if (hasPublicPersonalInfo(values.description)) return toast("Şikâyette e-posta, telefon veya IP adresi paylaşmayın.", "error");
+    values.evidence_url = values.evidence_url.trim() || null;
     submit.disabled = true;
     try {
-      const data = Object.fromEntries(new FormData(form).entries());
-      data.status = "Beklemede";
-      data.created_at = now();
-      await insert("reports", data);
-      form.reset(); reportModal.close(); toast("Şikâyetiniz güvenli şekilde kaydedildi.", "success");
+      await ensureCommunitySession();
+      await insert("reports", values);
+      form.reset(); reportModal.close(); await refreshCommunityFeeds(); toast("Şikâyetiniz yayınlandı.", "success");
     } catch (error) { toast(error.message || "Şikâyet gönderilemedi.", "error"); }
-    submit.disabled = false;
+    finally { submit.disabled = false; }
   });
 
   const observer = new IntersectionObserver(entries => {
@@ -359,42 +504,49 @@
   }
   function statCard(label,value) { return `<article class="stat-card"><span>${label}</span><strong>${value}</strong></article>`; }
   function panelApplication(item) {
-    return `<article class="panel-item"><div><strong>${escapeHtml(item.minecraft_name)} • ${escapeHtml(item.rank)}</strong><p>${escapeHtml(item.reason)}</p><small>${escapeHtml(item.status || "Beklemede")} • ${formatDate(item.created_at)}</small></div><small>${escapeHtml(item.age)} yaş • ${escapeHtml(item.activity)}</small><div class="panel-actions"><button type="button" data-status-id="${item.id}" data-status="Onaylandı">Onayla</button><button type="button" data-status-id="${item.id}" data-status="Reddedildi">Reddet</button><button type="button" class="danger" data-delete-table="applications" data-delete-id="${item.id}">Sil</button></div></article>`;
+    const status = item.status || "Beklemede";
+    return `<article class="panel-item"><div><strong>${escapeHtml(item.author_name || item.minecraft_name)} • ${escapeHtml(item.minecraft_name)} • ${escapeHtml(item.rank)}</strong><p>${escapeHtml(item.reason)}</p><small>${escapeHtml(status)} • ${formatDate(item.created_at)}</small></div><small>${escapeHtml(item.age)} yaş • ${escapeHtml(item.activity)}</small><div class="panel-actions"><button type="button" data-status-id="${item.id}" data-status="Beklemede">Beklemede</button><button type="button" data-status-id="${item.id}" data-status="Kabul Edildi">Kabul et</button><button type="button" data-status-id="${item.id}" data-status="Reddedildi">Reddet</button><button type="button" class="danger" data-delete-table="applications" data-delete-id="${item.id}">Sil</button></div></article>`;
   }
   function panelTicket(item, table) {
     const isReport = table === "reports";
     const player = isReport ? item.reported_player : item.minecraft_name;
-    const categoryLabel = isReport ? "Şikâyet edilen" : "Gönderen";
-    const status = item.status || "Beklemede";
-    const statusClass = status === "Çözüldü" ? "ticket-status resolved" : status === "İnceleniyor" ? "ticket-status reviewing" : "ticket-status";
+    const status = item.status || (isReport ? "Beklemede" : "Açık");
+    const ticketStatusClass = status === "Çözüldü" ? "ticket-status resolved" : status === "İnceleniyor" ? "ticket-status reviewing" : "ticket-status";
+    const statusActions = isReport
+      ? ["Beklemede", "İnceleniyor", "Çözüldü"]
+      : ["Açık", "İnceleniyor", "Çözüldü"];
     return `<article class="panel-ticket">
       <div class="ticket-header">
-        <div><span>${categoryLabel}</span><strong>${escapeHtml(player)}</strong></div>
-        <span class="${statusClass}">${escapeHtml(status)}</span>
+        <div><span>${isReport ? "Şikâyet edilen" : "Gönderen"} · ${escapeHtml(formatDate(item.created_at))}</span><strong>${escapeHtml(item.author_name || player)}${isReport ? ` → ${escapeHtml(player)}` : ""}</strong></div>
+        <span class="${ticketStatusClass}">${escapeHtml(status)}</span>
       </div>
       <div class="ticket-fields">
         <div><span>Kategori</span><strong>${escapeHtml(item.category)}</strong></div>
-        <div><span>Gönderim</span><strong>${formatDate(item.created_at)}</strong></div>
+        <div><span>Gönderi durumu</span><strong>${escapeHtml(status)}</strong></div>
       </div>
       <p>${escapeHtml(item.description)}</p>
       <div class="panel-actions">
-        ${item.evidence_url ? `<a href="${escapeHtml(item.evidence_url)}" target="_blank"><button type="button">Kanıtı aç</button></a>` : ""}
-        <button type="button" data-ticket-status-table="${table}" data-ticket-status-id="${item.id}" data-ticket-status="İnceleniyor">İncele</button>
-        <button type="button" data-ticket-status-table="${table}" data-ticket-status-id="${item.id}" data-ticket-status="Çözüldü">Çöz</button>
+        ${item.evidence_url ? `<a href="${escapeHtml(item.evidence_url)}" target="_blank" rel="noopener noreferrer"><button type="button">Özel kanıtı aç</button></a>` : ""}
+        ${statusActions.map(value => `<button type="button" data-ticket-status-table="${table}" data-ticket-status-id="${item.id}" data-ticket-status="${value}">${value}</button>`).join("")}
         <button type="button" class="danger" data-delete-table="${table}" data-delete-id="${item.id}">Sil</button>
       </div>
     </article>`;
   }
   function bindPanelActions() {
     $$("[data-status-id]").forEach(button => button.addEventListener("click", async () => {
-      await update("applications", button.dataset.statusId, { status:button.dataset.status });
-      refreshApplications(); switchPanel("applications"); toast("Başvuru durumu güncellendi.","success");
+      try {
+        await update("applications", button.dataset.statusId, { status:button.dataset.status });
+        refreshApplications(); switchPanel("applications"); toast("Başvuru durumu güncellendi.","success");
+      } catch (error) { toast(error.message || "Başvuru durumu değiştirilemedi.", "error"); }
     }));
     $$("[data-ticket-status-id]").forEach(button => button.addEventListener("click", async () => {
       const table = button.dataset.ticketStatusTable;
-      await update(table, button.dataset.ticketStatusId, { status:button.dataset.ticketStatus });
-      switchPanel(table === "support" ? "support" : "reports");
-      toast("Talep durumu güncellendi.","success");
+      try {
+        await update(table, button.dataset.ticketStatusId, { status:button.dataset.ticketStatus });
+        refreshCommunityFeeds();
+        switchPanel(table === "support" ? "support" : "reports");
+        toast("Talep durumu güncellendi.","success");
+      } catch (error) { toast(error.message || "Talep durumu değiştirilemedi.", "error"); }
     }));
     $$("[data-delete-table]").forEach(button => button.addEventListener("click", async () => {
       await remove(button.dataset.deleteTable, button.dataset.deleteId);
@@ -416,11 +568,10 @@
 
   if (supabase) {
     supabase.channel("ekmek-live-applications")
-      .on("postgres_changes", { event:"*", schema:"public", table:"applications" }, refreshApplications)
       .on("postgres_changes", { event:"*", schema:"public", table:"announcements" }, refreshAnnouncements)
       .subscribe();
   }
-  setInterval(() => { pruneLocal(); refreshApplications(); }, 60000);
+  setInterval(() => { pruneLocal(); refreshCommunityFeeds(); }, 30000);
   setInterval(refreshStatus, 300000);
 
   $("#year").textContent = new Date().getFullYear();
