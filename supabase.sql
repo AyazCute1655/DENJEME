@@ -258,15 +258,15 @@ begin
   end if;
 
   if new.post_type = 'applications' then
-    if not exists (select 1 from public.applications where id = new.post_id and created_at > now() - interval '24 hours') then
+    if not exists (select 1 from public.applications where id = new.post_id and created_at > now() - interval '12 hours') then
       raise exception 'Başvuru bulunamadı veya süresi dolmuş.';
     end if;
   elsif new.post_type = 'support' then
-    if not exists (select 1 from public.support where id = new.post_id and created_at > now() - interval '24 hours') then
+    if not exists (select 1 from public.support where id = new.post_id and created_at > now() - interval '12 hours') then
       raise exception 'Destek mesajı bulunamadı veya süresi dolmuş.';
     end if;
   elsif new.post_type = 'reports' then
-    if not exists (select 1 from public.reports where id = new.post_id and created_at > now() - interval '24 hours') then
+    if not exists (select 1 from public.reports where id = new.post_id and created_at > now() - interval '12 hours') then
       raise exception 'Şikâyet bulunamadı veya süresi dolmuş.';
     end if;
   else
@@ -305,26 +305,26 @@ create or replace view public.community_public_posts with (security_barrier = tr
     created_at, status, 'Yetkili başvurusu'::text as category, rank::text as title,
     reason::text as body, age, activity::text as activity, experience::text as experience,
     reason::text as reason, null::text as reported_player, minecraft_name::text as player_name
-  from public.applications where created_at > now() - interval '24 hours'
+  from public.applications where created_at > now() - interval '12 hours'
     and not public.contains_public_personal_data(experience)
     and not public.contains_public_personal_data(reason)
 union all
   select 'support'::text, id, coalesce(author_name, minecraft_name), created_at, status,
     category, category::text, description::text, null::integer, null::text, null::text,
     null::text, null::text, null::text
-  from public.support where created_at > now() - interval '24 hours'
+  from public.support where created_at > now() - interval '12 hours'
     and not public.contains_public_personal_data(description)
 union all
   select 'reports'::text, id, coalesce(author_name, reported_player), created_at, status,
     category, category::text, description::text, null::integer, null::text, null::text,
     null::text, reported_player::text, null::text
-  from public.reports where created_at > now() - interval '24 hours'
+  from public.reports where created_at > now() - interval '12 hours'
     and not public.contains_public_personal_data(description);
 
 create or replace view public.community_public_comments with (security_barrier = true) as
   select c.id, c.post_type, c.post_id, c.author_name, c.is_staff, c.body, c.created_at
   from public.community_comments c
-  where c.created_at > now() - interval '24 hours'
+  where c.created_at > now() - interval '12 hours'
     and not public.contains_public_personal_data(c.body)
     and exists (
       select 1 from public.community_public_posts p
@@ -397,22 +397,22 @@ create policy "profiles own read" on public.profiles for select using (id = auth
 create or replace function public.delete_expired_applications()
 returns void language sql security definer set search_path = public as $$
   delete from public.community_comments
-  where created_at < now() - interval '24 hours'
+  where created_at < now() - interval '12 hours'
     or (post_type = 'applications' and not exists (
       select 1 from public.applications where id = community_comments.post_id
-        and created_at >= now() - interval '24 hours'
+        and created_at >= now() - interval '12 hours'
     ))
     or (post_type = 'support' and not exists (
       select 1 from public.support where id = community_comments.post_id
-        and created_at >= now() - interval '24 hours'
+        and created_at >= now() - interval '12 hours'
     ))
     or (post_type = 'reports' and not exists (
       select 1 from public.reports where id = community_comments.post_id
-        and created_at >= now() - interval '24 hours'
+        and created_at >= now() - interval '12 hours'
     ));
-  delete from public.applications where created_at < now() - interval '24 hours';
-  delete from public.support where created_at < now() - interval '24 hours';
-  delete from public.reports where created_at < now() - interval '24 hours';
+  delete from public.applications where created_at < now() - interval '12 hours';
+  delete from public.support where created_at < now() - interval '12 hours';
+  delete from public.reports where created_at < now() - interval '12 hours';
 $$;
 revoke execute on function public.delete_expired_applications() from public, anon, authenticated;
 

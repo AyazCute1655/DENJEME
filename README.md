@@ -33,4 +33,4 @@ Tarayıcıdan `http://localhost:8080` adresini açın.
 - Başvuru, destek ve şikâyet gönderileri ile yorumlar herkese açık, dar kapsamlı veritabanı görünümlerinden okunur. Kanıt bağlantıları ve yönetim tabloları yalnızca yetkililere açıktır.
 - Gönderi sahipleri ve görünen kullanıcı adları, Supabase anonim oturumundan sunucu tarafında atanır; gönderi/yetkili durum izinleri RLS ve veritabanı tetikleyicileriyle korunur.
 - Boş gönderi, hızlı tekrar ve yaygın e-posta/telefon/IP biçimleri sunucu tarafında engellenir. Bu kontroller kişisel bilgilerin her türünü kesin olarak tespit edemez; herkese açık metne özel bilgi yazılmamalıdır.
-- Gönderi ve yorumlar 24 saat sonra `pg_cron` ile silinir; zamanlanmış iş beş dakikada bir çalışır.
+- Gönderi ve yorumlar 12 saat sonra `pg_cron` ile silinir; zamanlanmış iş beş dakikada bir çalışır.

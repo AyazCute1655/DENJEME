@@ -51,7 +51,7 @@
   let localData = readLocal();
 
   function pruneLocal() {
-    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const cutoff = Date.now() - 12 * 60 * 60 * 1000;
     localData.applications = (localData.applications || []).filter(item => new Date(item.created_at).getTime() > cutoff);
     writeLocal(localData);
   }
